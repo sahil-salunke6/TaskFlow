@@ -6,10 +6,17 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from taskflow.errors import TaskNotFoundError, ValidationError
+from taskflow.errors import (
+    InvalidStatusTransitionError,
+    TaskNotFoundError,
+    ValidationError,
+)
 from taskflow.models import (
+    ALLOWED_TRANSITIONS,
+    Task,
     TaskCollection,
     TaskStatus,
+    ensure_transition_allowed,
     parse_task_id,
     validate_description,
     validate_title,
@@ -210,3 +217,65 @@ def test_sorted_tasks_orders_by_id_regardless_of_insertion() -> None:
         tasks={3: source.get(3), 1: source.get(1), 2: source.get(2)}, next_id=4
     )
     assert [t.id for t in shuffled.sorted_tasks()] == [1, 2, 3]
+
+
+# --- TaskStatus.parse and transitions (US2) ---------------------------------
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("pending", TaskStatus.PENDING),
+        ("PENDING", TaskStatus.PENDING),
+        ("In Progress", TaskStatus.IN_PROGRESS),
+        ("in-progress", TaskStatus.IN_PROGRESS),
+        ("in_progress", TaskStatus.IN_PROGRESS),
+        ("IN_PROGRESS", TaskStatus.IN_PROGRESS),
+        ("Completed", TaskStatus.COMPLETED),
+        ("  completed ", TaskStatus.COMPLETED),
+    ],
+)
+def test_status_parse_accepts_variants(raw: str, expected: TaskStatus) -> None:
+    assert TaskStatus.parse(raw) is expected
+
+
+@pytest.mark.parametrize("raw", ["done", ""])
+def test_status_parse_rejects_unknown(raw: str) -> None:
+    with pytest.raises(ValidationError) as exc:
+        TaskStatus.parse(raw)
+    assert str(exc.value) == (
+        f"Unknown status {raw!r}. Valid statuses: Pending, In Progress, Completed."
+    )
+
+
+def test_status_parse_shortens_long_input() -> None:
+    with pytest.raises(ValidationError) as exc:
+        TaskStatus.parse("a" * 25)
+    assert str(exc.value) == (
+        "Unknown status 'aaaaaaaaaaaaaaaaaaaa…', 25 characters. "
+        "Valid statuses: Pending, In Progress, Completed."
+    )
+
+
+def _task_with(status: TaskStatus) -> Task:
+    return Task(
+        id=3,
+        title="T",
+        description=None,
+        status=status,
+        created_at=NOW,
+        updated_at=NOW,
+    )
+
+
+@pytest.mark.parametrize("current", list(TaskStatus))
+@pytest.mark.parametrize("new", list(TaskStatus))
+def test_transition_table(current: TaskStatus, new: TaskStatus) -> None:
+    task = _task_with(current)
+    if current is new:
+        with pytest.raises(InvalidStatusTransitionError) as exc:
+            ensure_transition_allowed(task, new)
+        assert str(exc.value) == f"Task 3 is already {new.display_name}."
+    else:
+        ensure_transition_allowed(task, new)
+        assert new in ALLOWED_TRANSITIONS[current]

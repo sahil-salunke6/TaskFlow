@@ -50,6 +50,7 @@ def seed_data_file(path: Path) -> None:
         ("list", []),
         ("view", ["500"]),
         ("add", ["Perf task"]),
+        ("status", ["500", "in-progress"]),
     ],
 )
 def test_command_is_fast_with_1000_tasks(

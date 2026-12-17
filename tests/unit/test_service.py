@@ -7,7 +7,11 @@ from datetime import datetime
 import pytest
 from conftest import START, FixedClock, InMemoryRepository
 
-from taskflow.errors import TaskNotFoundError, ValidationError
+from taskflow.errors import (
+    InvalidStatusTransitionError,
+    TaskNotFoundError,
+    ValidationError,
+)
 from taskflow.models import TaskStatus
 from taskflow.service import TaskService
 
@@ -81,3 +85,36 @@ def test_default_clock_is_tz_aware_local_now(repo: InMemoryRepository) -> None:
     after = datetime.now().astimezone()
     assert task.created_at.tzinfo is not None
     assert before <= task.created_at <= after
+
+
+# --- change_status (US2) ------------------------------------------------------
+
+
+def test_change_status_returns_old_status_and_updated_task(
+    service: TaskService, repo: InMemoryRepository
+) -> None:
+    created = service.create_task("Work")
+    old, task = service.change_status(created.id, TaskStatus.IN_PROGRESS)
+    assert old is TaskStatus.PENDING
+    assert task.status is TaskStatus.IN_PROGRESS
+    assert task.created_at == created.created_at
+    assert task.updated_at > created.updated_at
+    assert repo.stored.get(created.id) == task
+
+
+def test_change_status_same_status_never_saves(
+    service: TaskService, repo: InMemoryRepository
+) -> None:
+    service.create_task("Work")
+    saves = repo.save_count
+    with pytest.raises(InvalidStatusTransitionError):
+        service.change_status(1, TaskStatus.PENDING)
+    assert repo.save_count == saves
+
+
+def test_change_status_unknown_id(
+    service: TaskService, repo: InMemoryRepository
+) -> None:
+    with pytest.raises(TaskNotFoundError):
+        service.change_status(99, TaskStatus.COMPLETED)
+    assert repo.save_count == 0
