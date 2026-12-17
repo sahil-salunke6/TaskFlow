@@ -67,11 +67,6 @@ class JsonFileRepository:
         """
         self._path = path
 
-    @property
-    def path(self) -> Path:
-        """The data file this repository reads and writes."""
-        return self._path
-
     def load(self) -> TaskCollection:
         """Read and validate the data file.
 

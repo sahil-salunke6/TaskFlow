@@ -185,6 +185,25 @@ def build_parser() -> argparse.ArgumentParser:
     )
     delete.add_argument("task_id", metavar="ID", help="the task ID")
     delete.set_defaults(handler=_cmd_delete)
+
+    help_ = commands.add_parser(
+        "help",
+        help="show help for TaskFlow or for one command",
+        description="Show help for TaskFlow, or for one command.",
+    )
+    help_.add_argument(
+        "topic",
+        metavar="COMMAND",
+        nargs="?",
+        choices=list(commands.choices),
+        help="the command to show help for",
+    )
+
+    def show_help(args: argparse.Namespace, service: TaskService) -> None:
+        target = parser if args.topic is None else commands.choices[args.topic]
+        target.print_help()
+
+    help_.set_defaults(handler=show_help)
     return parser
 
 

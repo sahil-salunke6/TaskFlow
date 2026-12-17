@@ -33,11 +33,7 @@ class TaskStatus(Enum):
 
     @property
     def display_name(self) -> str:
-        """Return the name shown to users, for example ``In Progress``.
-
-        Returns:
-            The human-readable status name.
-        """
+        """The name shown to users, for example ``In Progress``."""
         return _DISPLAY_NAMES[self]
 
     @classmethod

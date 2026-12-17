@@ -304,12 +304,12 @@ Single project with the `src/` layout from plan.md: application code in `src/tas
 
 **Purpose**: The `help` command, documentation, and the final quality gates, including checking that the performance tests written in Phases 3–6 pass.
 
-- [ ] T034 [P] Add the `help` tests to `tests/acceptance/test_cli_general.py`. This is the only file the task touches. The verbose-logging, privacy, unexpected-error and exit-code tests are already in T010 and T017, and the SC-002 timing cases are in T017, T022, T027 and T031, each written before the code it covers.
+- [X] T034 [P] Add the `help` tests to `tests/acceptance/test_cli_general.py`. This is the only file the task touches. The verbose-logging, privacy, unexpected-error and exit-code tests are already in T010 and T017, and the SC-002 timing cases are in T017, T022, T027 and T031, each written before the code it covers.
   - `help` prints the same text as `--help`, lists all seven commands, and exits 0.
   - `help status` prints the same text as `status --help` and exits 0.
   - `help nosuch` exits 2 in argparse's usage-error format (contracts/cli.md, Usage errors). The last stderr line starts with `taskflow help: error:` and contains `invalid choice: 'nosuch'`. This only passes once `help` itself exists: before T035, `help` is an unknown command, which would also exit 2.
-- [ ] T035 In `src/taskflow/cli.py`, implement the `help [COMMAND]` subcommand, which reuses the help argparse already generates for the main parser or the named subparser (research.md R2, contracts/cli.md `help`). Makes the T034 `help` tests pass. Those are the only tests this task is responsible for.
-- [ ] T036 [P] Write `README.md` at the repository root covering:
+- [X] T035 In `src/taskflow/cli.py`, implement the `help [COMMAND]` subcommand, which reuses the help argparse already generates for the main parser or the named subparser (research.md R2, contracts/cli.md `help`). Makes the T034 `help` tests pass. Those are the only tests this task is responsible for.
+- [X] T036 [P] Write `README.md` at the repository root covering:
   - what TaskFlow is;
   - install and run steps (`uv sync`, `uv run taskflow …`);
   - the command summary, linking to `specs/001-taskflow-cli-tasks/contracts/cli.md`;
@@ -317,7 +317,7 @@ Single project with the `src/` layout from plan.md: application code in `src/tas
   - exit codes;
   - how to run the quality gates, including the domain coverage gate and the performance tests, and that CI runs them in two required jobs, `test` and `performance` (link to quickstart.md and plan.md, CI jobs);
   - the contribution rule: work on a feature branch and merge through a reviewed pull request (plan.md, Development Workflow).
-- [ ] T037 Audit `src/taskflow/*.py` against constitution Principle I. Every public function, method and class must have type hints and a Google-style docstring with Args, Returns and Raises. There must be no bare `except:` and no `print` outside `cli.py` (Principle V). Fix whatever `uv run ruff check .`, `uv run ruff format .` and `uv run mypy` report until there are zero errors.
+- [X] T037 Audit `src/taskflow/*.py` against constitution Principle I. Every public function, method and class must have type hints and a Google-style docstring with Args, Returns and Raises. There must be no bare `except:` and no `print` outside `cli.py` (Principle V). Fix whatever `uv run ruff check .`, `uv run ruff format .` and `uv run mypy` report until there are zero errors.
 - [ ] T038 Run `uv run pytest` and confirm all tests pass and the whole-package coverage gate (at least 80%) passes. Then run the domain gate, `uv run coverage report --include="*/taskflow/models.py,*/taskflow/service.py" --fail-under=80`, and confirm it exits 0 (constitution Testing constraint, research.md R10). If either gate fails, add tests for the uncovered branches; never lower a threshold. Finally run `uv run pytest -m performance --no-cov` on the developer's machine and confirm all six SC-002 cases pass; record the timings for the PR description. Confirm the latest CI run on the branch has both the `test` and the `performance` jobs green.
 - [ ] T039 Walk through every section of `specs/001-taskflow-cli-tasks/quickstart.md` by hand, in bash or Git Bash and again in PowerShell, using `--data-file ./demo-tasks.json`. Confirm every expected output and exit code, that the whole demo in section 2 takes less than 3 minutes (SC-007), and that the home-folder privacy check in section 5 prints nothing. Carry out the manual first-time-user check in section 7 (SC-001: the basic workflow completed in under 5 minutes using only the built-in help) and record the time and any confusing help text. Fix confusing help or messages in `cli.py`. Fix any differences in the code, or in the contract if the contract is wrong. Before any code fix, first add a test that fails because of the problem: a regression test, as constitution Principle II requires.
 
