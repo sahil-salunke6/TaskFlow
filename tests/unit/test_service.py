@@ -197,3 +197,35 @@ def test_update_unknown_id_never_saves(
     with pytest.raises(TaskNotFoundError):
         service.update_task(99, title="X")
     assert repo.save_count == 0
+
+
+# --- delete_task (US4) --------------------------------------------------------
+
+
+def test_delete_returns_removed_task_and_keeps_next_id(
+    service: TaskService, repo: InMemoryRepository
+) -> None:
+    for title in ("One", "Two", "Three"):
+        service.create_task(title)
+    removed = service.delete_task(2)
+    assert removed.title == "Two"
+    stored = repo.stored
+    assert sorted(stored.tasks) == [1, 3]
+    assert stored.next_id == 4
+
+
+def test_delete_highest_id_is_not_reused(service: TaskService) -> None:
+    service.create_task("One")
+    service.create_task("Two")
+    service.delete_task(2)
+    assert service.create_task("Three").id == 3
+
+
+def test_delete_unknown_id_never_saves(
+    service: TaskService, repo: InMemoryRepository
+) -> None:
+    service.create_task("One")
+    saves = repo.save_count
+    with pytest.raises(TaskNotFoundError):
+        service.delete_task(99)
+    assert repo.save_count == saves
