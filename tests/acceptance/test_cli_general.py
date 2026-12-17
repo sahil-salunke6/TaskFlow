@@ -220,3 +220,34 @@ def test_python_m_taskflow_help() -> None:
     )
     assert result.returncode == 0
     assert result.stdout.decode("utf-8").startswith("usage: taskflow")
+
+
+# --- help command -------------------------------------------------------------
+
+
+def test_help_command_matches_help_option(run_cli: RunCli) -> None:
+    code, out, err = run_cli("help")
+    assert (code, err) == (0, "")
+    _, expected, _ = run_cli("--help")
+    assert out == expected
+    for command in ("add", "list", "view", "update", "status", "delete", "help"):
+        assert command in out
+
+
+def test_help_for_one_command(run_cli: RunCli) -> None:
+    code, out, err = run_cli("help", "status")
+    assert (code, err) == (0, "")
+    _, expected, _ = run_cli("status", "--help")
+    assert out == expected
+    assert out.startswith("usage: taskflow status")
+
+
+def test_help_unknown_command_is_usage_error(run_cli: RunCli) -> None:
+    code, out, err = run_cli("help", "nosuch")
+    lines = err.strip().splitlines()
+    assert code == 2
+    assert out == ""
+    assert lines[0].startswith("usage: taskflow help")
+    assert lines[-1].startswith("taskflow help: error:")
+    assert "invalid choice: 'nosuch'" in lines[-1]
+    assert lines[-1].count("'help'") == 1
