@@ -31,7 +31,7 @@ Single project with the `src/` layout from plan.md: application code in `src/tas
 
 **Purpose**: Project scaffolding, toolchain and CI on Python 3.14 (constitution Technology & Quality Constraints)
 
-- [ ] T001 Create `pyproject.toml` at the repository root as described in plan.md Technical Context and Constitution Check rows I and T1–T5:
+- [X] T001 Create `pyproject.toml` at the repository root as described in plan.md Technical Context and Constitution Check rows I and T1–T5:
   - `[project]`: name `taskflow`, version `0.1.0`, `requires-python = ">=3.14,<3.15"`, no runtime dependencies, `[project.scripts] taskflow = "taskflow.cli:main"`.
   - `[build-system]`: `uv_build`.
   - `[dependency-groups] dev`: pytest, pytest-cov, ruff, mypy.
@@ -40,13 +40,13 @@ Single project with the `src/` layout from plan.md: application code in `src/tas
   - `[tool.pytest.ini_options]`: `testpaths = ["tests"]`; `markers = ["performance: SC-002 timing checks, run separately"]`; `addopts = '-m "not performance" --cov=taskflow --cov-report=term-missing'`.
   - `[tool.coverage]`: `run.branch = true`; `report.fail_under = 80` (whole-package gate).
   - A comment directly above `[tool.coverage.report]` recording the second gate, which must also pass (research.md R10): `uv run coverage report --include="*/taskflow/models.py,*/taskflow/service.py" --fail-under=80` (domain logic, constitution Testing constraint). Also record that the performance tests run with `uv run pytest -m performance --no-cov`, which is the separate `performance` CI job (plan.md, CI jobs).
-- [ ] T002 Create `.python-version` (content `3.14`), `src/taskflow/__init__.py` (module docstring only), and the empty folders `tests/unit/`, `tests/integration/`, `tests/acceptance/`, `tests/performance/`, following the source tree in plan.md.
-- [ ] T003 Run `uv lock` and `uv sync`. Commit `uv.lock`. Confirm `uv run python -VV` reports 3.14.x and that the installed tool versions are at least those verified in research.md R1. If any dependency fails on 3.14, stop and record it in plan.md, as the constitution's Dependency compatibility rule requires.
-- [ ] T004 [P] Create `.github/workflows/ci.yml`, triggered on every `push` and every `pull_request`, with two independent jobs (plan.md, CI jobs; research.md R10). Both use `actions/setup-python` set to 3.14 and uv, and start with `uv sync --locked`:
+- [X] T002 Create `.python-version` (content `3.14`), `src/taskflow/__init__.py` (module docstring only), and the empty folders `tests/unit/`, `tests/integration/`, `tests/acceptance/`, `tests/performance/`, following the source tree in plan.md.
+- [X] T003 Run `uv lock` and `uv sync`. Commit `uv.lock`. Confirm `uv run python -VV` reports 3.14.x and that the installed tool versions are at least those verified in research.md R1. If any dependency fails on 3.14, stop and record it in plan.md, as the constitution's Dependency compatibility rule requires.
+- [X] T004 [P] Create `.github/workflows/ci.yml`, triggered on every `push` and every `pull_request`, with two independent jobs (plan.md, CI jobs; research.md R10). Both use `actions/setup-python` set to 3.14 and uv, and start with `uv sync --locked`:
   - **`test`**: `uv run ruff format --check .`, `uv run ruff check .`, `uv run mypy`, `uv run pytest` (every test except the performance tests, with the whole-package coverage gate), then a separate step `uv run coverage report --include="*/taskflow/models.py,*/taskflow/service.py" --fail-under=80` (domain coverage gate).
   - **`performance`**: `uv run pytest -m performance --no-cov` (SC-002 timing tests). It does not depend on `test`, so timing never affects the functional result, and the reverse.
   - Both jobs are the constitution's merge gates. In the repository's branch protection for `main`, mark both `test` and `performance` as required status checks. Neither job may be marked optional or `continue-on-error`.
-- [ ] T005 [P] Create `.gitignore` listing `.venv/`, `__pycache__/`, `.coverage`, `htmlcov/`, `dist/`, `.mypy_cache/`, `.ruff_cache/`, `.pytest_cache/`, `demo-tasks.json`, `backup.json` and `usability-tasks.json` (the throwaway files from quickstart.md).
+- [X] T005 [P] Create `.gitignore` listing `.venv/`, `__pycache__/`, `.coverage`, `htmlcov/`, `dist/`, `.mypy_cache/`, `.ruff_cache/`, `.pytest_cache/`, `demo-tasks.json`, `backup.json` and `usability-tasks.json` (the throwaway files from quickstart.md).
 
 **Checkpoint**: `uv run pytest` runs (no tests collected) and `uv run ruff check .` and `uv run mypy` pass on the empty package. Until tests exist, pytest reports "no tests collected" (exit code 5), so the CI jobs fail on the feature branch: the `test` job until Phase 2, and the `performance` job until T017 adds the first timing case. This is expected, because nothing is merged before the final pull request, and by then both jobs must pass.
 
@@ -60,13 +60,13 @@ Single project with the `src/` layout from plan.md: application code in `src/tas
 
 ### Tests for Foundation (write first, confirm they FAIL) ⚠️
 
-- [ ] T006 [P] Create `tests/conftest.py` with these shared fixtures:
+- [X] T006 [P] Create `tests/conftest.py` with these shared fixtures:
   - `FixedClock`: a callable that returns tz-aware datetimes, advancing by one second on each call.
   - `InMemoryRepository`: satisfies the `TaskRepository` port in data-model.md. `load()` returns a deep copy, and `save()` stores a deep copy and counts how many times it was called.
   - `data_file`: `tmp_path / "nested" / "tasks.json"`, a folder that does not exist yet.
   - `run_cli(*args)`: calls `taskflow.cli.main(["--data-file", str(data_file), *args])` and returns `(exit_code, stdout, stderr)` captured with `capsys`. Before each call it sets `NO_COLOR=1` and unsets `FORCE_COLOR` with `monkeypatch`, so argparse output is plain text (contracts/cli.md, Usage errors).
   - `fake_home`: uses `monkeypatch` to point `HOME` and `USERPROFILE` at `tmp_path / "home"`, so `Path.home()` resolves there. Returns that path. The privacy tests use it.
-- [ ] T007 [P] Create `tests/unit/test_models.py` covering:
+- [X] T007 [P] Create `tests/unit/test_models.py` covering:
   - `validate_title`: trimming, empty or whitespace-only, 200 vs 201 characters, `\n` and `\r` rejected, emoji counted as one character each (data-model.md `Task.title`).
   - `validate_description`: trimming, `None` and whitespace-only become `None`, 2000 vs 2001 characters, line breaks kept (data-model.md `Task.description`).
   - `parse_task_id` (data-model.md `Task.id`: ASCII `[1-9][0-9]*` only, checked before conversion):
@@ -80,7 +80,7 @@ Single project with the `src/` layout from plan.md: application code in `src/tas
   - `TaskNotFoundError` raised by `TaskCollection.get` carries `task_id` and the message "No task with ID 99.".
   - `TaskStatus` stored values and display names (data-model.md `TaskStatus`).
   - `TaskCollection.add`, `get`, `remove` and `sorted_tasks`, including that `next_id` keeps increasing after the highest task is removed (data-model.md `TaskCollection.next_id`, `TaskCollection.tasks`).
-- [ ] T008 [P] Create `tests/integration/test_storage.py` covering `JsonFileRepository` against contracts/data-file.schema.json:
+- [X] T008 [P] Create `tests/integration/test_storage.py` covering `JsonFileRepository` against contracts/data-file.schema.json:
   - Missing file gives an empty collection with `next_id == 1`.
   - `save` creates the missing parent folder.
   - A save–load round trip keeps every field, including tz-aware timestamps, multi-line descriptions and emoji (written with `ensure_ascii=False` as UTF-8).
@@ -90,8 +90,8 @@ Single project with the `src/` layout from plan.md: application code in `src/tas
   - Each of these raises `DataFileError` whose message and `path` attribute name the file, and leaves the file bytes unchanged: invalid JSON; missing key; wrong type; unknown status; duplicate IDs; `next_id` ≤ the largest ID; invalid timestamp; invalid title; extra key; a task whose `updated_at` is earlier than its `created_at` (for example `created_at` `2026-12-17T10:15:00+05:30` and `updated_at` `2026-12-17T10:14:59+05:30`; data-model.md `Task.updated_at` and TaskCollection invariants). Each corrupt case is its own fixture file written to `tmp_path`. The test compares the file's bytes before and after the failed `load()`.
   - **Storage logging** (using `caplog` at DEBUG and `fake_home`): `load()` and `save()` on `fake_home / ".taskflow" / "tasks.json"` log the location as `~/.taskflow/tasks.json`, plus task counts or IDs. No log record contains `str(fake_home)`, `fake_home.as_posix()`, or any task title or description (FR-031, research.md R6).
   - `schema_version: 2` raises the "upgrade TaskFlow" `DataFileError` from contracts/cli.md.
-- [ ] T009 [P] Create `tests/integration/test_storage_atomicity.py` covering research.md R3. Use `monkeypatch` to make `os.replace` raise `OSError`, and separately make serialization fail part-way. In both cases check that `DataFileError` ("Could not save tasks to …") is raised, the original file's bytes are unchanged, and no temporary file is left in the folder.
-- [ ] T010 [P] Create `tests/acceptance/test_cli_general.py`. It covers every behaviour T015 builds that does not need a task subcommand, so each is seen to fail before T015 exists. Behaviour that needs `add` or `list` to exist end to end is tested in T017, which also comes before its implementation.
+- [X] T009 [P] Create `tests/integration/test_storage_atomicity.py` covering research.md R3. Use `monkeypatch` to make `os.replace` raise `OSError`, and separately make serialization fail part-way. In both cases check that `DataFileError` ("Could not save tasks to …") is raised, the original file's bytes are unchanged, and no temporary file is left in the folder.
+- [X] T010 [P] Create `tests/acceptance/test_cli_general.py`. It covers every behaviour T015 builds that does not need a task subcommand, so each is seen to fail before T015 exists. Behaviour that needs `add` or `list` to exist end to end is tested in T017, which also comes before its implementation.
   - **Usage errors keep argparse's format** (contracts/cli.md, Usage errors):
     - No command → exit 2, stdout empty; the first stderr line starts with `usage: taskflow`; the last stderr line starts with `taskflow: error:` and contains `required: COMMAND`.
     - Unknown command `frobnicate` → exit 2; the same usage line; the last line contains `invalid choice: 'frobnicate'`.
@@ -118,19 +118,19 @@ Single project with the `src/` layout from plan.md: application code in `src/tas
 
 ### Implementation for Foundation
 
-- [ ] T011 Create `src/taskflow/errors.py` with the hierarchy from data-model.md (Error types) and research.md R7: `TaskFlowError`, `ValidationError`, `TaskNotFoundError(task_id: int)` (which keeps `task_id` and builds the message "No task with ID <n>."), `InvalidStatusTransitionError`, and `DataFileError` (which carries `path: Path`). Every class gets a docstring and type hints. Written after T007–T010, whose imports and attribute checks (`task_id`, `path`) fail until it exists.
-- [ ] T012 Create `src/taskflow/models.py`. It must have no I/O and no logging.
+- [X] T011 Create `src/taskflow/errors.py` with the hierarchy from data-model.md (Error types) and research.md R7: `TaskFlowError`, `ValidationError`, `TaskNotFoundError(task_id: int)` (which keeps `task_id` and builds the message "No task with ID <n>."), `InvalidStatusTransitionError`, and `DataFileError` (which carries `path: Path`). Every class gets a docstring and type hints. Written after T007–T010, whose imports and attribute checks (`task_id`, `path`) fail until it exists.
+- [X] T012 Create `src/taskflow/models.py`. It must have no I/O and no logging.
   - `TaskStatus` enum with stored values and display names (data-model.md `TaskStatus`).
   - Frozen `Task` dataclass with fields `id`, `title`, `description`, `status`, `created_at` and `updated_at` (data-model.md `Task.id`, `Task.title`, `Task.description`, `Task.status`, `Task.created_at`, `Task.updated_at`).
   - Validators `validate_title` (`Task.title`), `validate_description` (`Task.description`) and `parse_task_id` (`Task.id`), which raise `ValidationError` with the messages from data-model.md. `parse_task_id` first checks the whole string against the ASCII pattern `[1-9][0-9]*` with `re.fullmatch`, and calls `int()` only after a match. A `ValueError` from `int()` on a too-long match becomes the same `ValidationError`. Add `quote_input(raw)`, which applies the data-model.md quoting rule; `parse_task_id` uses it for its message, and `TaskStatus.parse` will use it too (T023).
   - `TaskCollection` with `add(title, description, now)`, `get`, `remove` and `sorted_tasks` (data-model.md `TaskCollection.tasks`, `TaskCollection.next_id`). `sorted_tasks` always sorts by ID and does not rely on insertion order. `get` and `remove` raise `TaskNotFoundError(task_id)`, whose message is "No task with ID <n>.". Model messages never name CLI commands or options (data-model.md, Layer boundary).
   - Makes the T007 tests pass. Status parsing and the transition table are added in T023.
-- [ ] T013 Create `src/taskflow/service.py` containing:
+- [X] T013 Create `src/taskflow/service.py` containing:
   - The `TaskRepository` `Protocol` with `load()` and `save()` (data-model.md TaskRepository).
   - The `UNSET` sentinel.
   - `TaskService.__init__(repository, clock=None)`, which only stores its arguments.
   - No operations or other behaviour yet, so these are structural declarations checked by mypy. Behaviour is added only by tasks that come after a failing test: the default clock (`datetime.now().astimezone()` when `clock` is `None`) is added in T018 and tested in T016, and each user story adds its own operations.
-- [ ] T014 Create `src/taskflow/storage.py` with `JsonFileRepository(path)`, following research.md R3 and R4 and contracts/data-file.schema.json:
+- [X] T014 Create `src/taskflow/storage.py` with `JsonFileRepository(path)`, following research.md R3 and R4 and contracts/data-file.schema.json:
   - **Loading:** a missing file gives an empty collection. Task records are accepted in any order; order is never validated (data-model.md `TaskCollection.tasks`). Saving writes them in ascending ID order.
   - **Validation:** validate every field (data-model.md `Task.id`, `Task.title`, `Task.description`, `Task.status`, `Task.created_at`, `Task.updated_at`, `TaskCollection.next_id`), and the TaskCollection invariants: IDs are unique, every `id < next_id`, and `updated_at` is not earlier than `created_at`.
   - **Migrations:** a `MIGRATIONS: dict[int, Callable]` table that is empty for v1, and newer versions are rejected.
@@ -138,7 +138,7 @@ Single project with the `src/` layout from plan.md: application code in `src/tas
   - **Errors:** every failure is wrapped as `DataFileError`, using the messages from contracts/cli.md.
   - **Logging:** at DEBUG level, log only the data file location and task counts or IDs (FR-031). Locations are always passed through `display_path(path)`, defined in this module. For a path inside `Path.home()` it returns `~/` plus the path relative to home, with forward slashes (for example `~/.taskflow/tasks.json`). For any other path it returns the file name only. The full home-folder path is never logged (constitution Principle V, research.md R6). `DataFileError` messages shown to the user still give the full path (contracts/cli.md).
   - Makes the T008 and T009 tests pass, including the `display_path`, storage logging and timestamp-order tests.
-- [ ] T015 Create `src/taskflow/cli.py` and `src/taskflow/__main__.py`:
+- [X] T015 Create `src/taskflow/cli.py` and `src/taskflow/__main__.py`:
   - **Parser:** `build_parser()` creates `ArgumentParser(prog="taskflow")` with the global options `--data-file` (`metavar="PATH"`, default `Path.home() / ".taskflow" / "tasks.json"`) and `-v`/`--verbose`, plus required subcommands (`metavar="COMMAND"`), as in contracts/cli.md Invocation and Usage errors. argparse's own usage-error output is kept as it is.
   - **Logging setup:** `configure_logging(verbose)` gives the `taskflow` logger a `NullHandler` and `propagate=False`, and with `--verbose` adds a stderr `StreamHandler` at DEBUG level that uses `HomeRedactingFormatter`. This formatter replaces `str(Path.home())` and `Path.home().as_posix()` with `~` in the fully formatted record, traceback included (research.md R6). First it removes any handlers it added on an earlier call, so calling it again never duplicates output.
   - **Output encoding:** on any stdout or stderr whose encoding is not UTF-8, call `reconfigure(encoding="utf-8", errors="replace")`.
