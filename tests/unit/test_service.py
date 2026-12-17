@@ -12,7 +12,7 @@ from taskflow.errors import (
     TaskNotFoundError,
     ValidationError,
 )
-from taskflow.models import TaskStatus
+from taskflow.models import Task, TaskStatus
 from taskflow.service import TaskService
 
 
@@ -117,4 +117,83 @@ def test_change_status_unknown_id(
 ) -> None:
     with pytest.raises(TaskNotFoundError):
         service.change_status(99, TaskStatus.COMPLETED)
+    assert repo.save_count == 0
+
+
+# --- update_task (US3) --------------------------------------------------------
+
+
+@pytest.fixture
+def existing(service: TaskService) -> Task:
+    task = service.create_task("Original", "Old description")
+    _, task = service.change_status(task.id, TaskStatus.IN_PROGRESS)
+    return task
+
+
+def _assert_kept(before: Task, after: Task) -> None:
+    assert after.id == before.id
+    assert after.status is before.status
+    assert after.created_at == before.created_at
+    assert after.updated_at > before.updated_at
+
+
+def test_update_title_only(service: TaskService, existing: Task) -> None:
+    before, after = service.update_task(existing.id, title="  New title ")
+    assert before == existing
+    assert after.title == "New title"
+    assert after.description == "Old description"
+    _assert_kept(existing, after)
+
+
+def test_update_description_only(service: TaskService, existing: Task) -> None:
+    _, after = service.update_task(existing.id, description="New description")
+    assert after.title == "Original"
+    assert after.description == "New description"
+    _assert_kept(existing, after)
+
+
+def test_update_description_none_clears(
+    service: TaskService, existing: Task, repo: InMemoryRepository
+) -> None:
+    _, after = service.update_task(existing.id, description=None)
+    assert after.description is None
+    assert repo.stored.get(existing.id).description is None
+    _assert_kept(existing, after)
+
+
+def test_update_both_fields(service: TaskService, existing: Task) -> None:
+    _, after = service.update_task(existing.id, title="Both", description="Fields")
+    assert (after.title, after.description) == ("Both", "Fields")
+    _assert_kept(existing, after)
+
+
+def test_update_nothing_is_rejected_with_domain_message(
+    service: TaskService, existing: Task, repo: InMemoryRepository
+) -> None:
+    saves = repo.save_count
+    with pytest.raises(ValidationError) as exc:
+        service.update_task(existing.id)
+    message = str(exc.value)
+    assert message == "Nothing to update: give a new title or description."
+    assert "--" not in message
+    for option in ("--title", "--description", "--clear-description"):
+        assert option not in message
+    assert repo.save_count == saves
+
+
+def test_update_invalid_title_never_saves(
+    service: TaskService, existing: Task, repo: InMemoryRepository
+) -> None:
+    saves = repo.save_count
+    with pytest.raises(ValidationError):
+        service.update_task(existing.id, title="   ")
+    assert repo.save_count == saves
+    assert repo.stored.get(existing.id) == existing
+
+
+def test_update_unknown_id_never_saves(
+    service: TaskService, repo: InMemoryRepository
+) -> None:
+    with pytest.raises(TaskNotFoundError):
+        service.update_task(99, title="X")
     assert repo.save_count == 0
