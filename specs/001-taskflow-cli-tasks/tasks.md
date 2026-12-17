@@ -323,7 +323,11 @@ Single project with the `src/` layout from plan.md: application code in `src/tas
   - **Status (2026-12-17): open, not complete.**
     - Quickstart sections 2–6: verified. The developer walkthrough passed in Git Bash and in PowerShell.
     - Quickstart section 7 (SC-001 first-time-user check): pending. It needs an independent first-time user, and none is available yet. The acceptance criterion is unchanged: a first-time user completes the basic workflow in under 5 minutes using only the built-in help.
-    - Completion time: none recorded, because the section 7 test has not been performed.
+    - Additional evidence (2026-12-17): guided developer walkthrough of the basic workflow.
+      - Steps: add, list, view, update title, change status, delete, then confirm the list is empty. Every command gave the expected result.
+      - Duration: about 1 minute. This is the user's estimate; it was not timed with a stopwatch.
+      - Limits: this was an AI-assisted guided walkthrough, not an independent first-time-user test, so it does not satisfy SC-001. SC-001 remains pending.
+    - SC-001 completion time: none recorded, because the section 7 test has not been performed. The 1-minute walkthrough above does not count towards it.
     - T039 stays open until section 7 is carried out by an independent first-time user and the time and any confusing help text are recorded here.
 
 ---
