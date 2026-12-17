@@ -5,11 +5,17 @@ and never name command-line commands or options (data-model.md, Layer boundary).
 """
 
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
+from types import MappingProxyType
 
-from taskflow.errors import TaskNotFoundError, ValidationError
+from taskflow.errors import (
+    InvalidStatusTransitionError,
+    TaskNotFoundError,
+    ValidationError,
+)
 
 TITLE_MAX_LENGTH = 200
 DESCRIPTION_MAX_LENGTH = 2000
@@ -34,12 +40,46 @@ class TaskStatus(Enum):
         """
         return _DISPLAY_NAMES[self]
 
+    @classmethod
+    def parse(cls, raw: str) -> TaskStatus:
+        """Parse a status typed by the user.
+
+        Letter case is ignored, and spaces, hyphens and underscores are treated
+        the same, so ``In Progress``, ``in-progress`` and ``IN_PROGRESS`` match.
+
+        Args:
+            raw: The status as typed.
+
+        Returns:
+            The matching status.
+
+        Raises:
+            ValidationError: If the input names no status.
+        """
+        key = re.sub(r"[\s\-]", "_", raw.strip().lower())
+        try:
+            return cls(key)
+        except ValueError:
+            names = ", ".join(status.display_name for status in cls)
+            raise ValidationError(
+                f"Unknown status {quote_input(raw)}. Valid statuses: {names}."
+            ) from None
+
 
 _DISPLAY_NAMES = {
     TaskStatus.PENDING: "Pending",
     TaskStatus.IN_PROGRESS: "In Progress",
     TaskStatus.COMPLETED: "Completed",
 }
+
+ALLOWED_TRANSITIONS: Mapping[TaskStatus, frozenset[TaskStatus]] = MappingProxyType(
+    {
+        TaskStatus.PENDING: frozenset({TaskStatus.IN_PROGRESS, TaskStatus.COMPLETED}),
+        TaskStatus.IN_PROGRESS: frozenset({TaskStatus.PENDING, TaskStatus.COMPLETED}),
+        TaskStatus.COMPLETED: frozenset({TaskStatus.PENDING, TaskStatus.IN_PROGRESS}),
+    }
+)
+"""Every allowed status change, written out explicitly (data-model.md)."""
 
 
 @dataclass(frozen=True)
@@ -62,6 +102,23 @@ class Task:
     status: TaskStatus
     created_at: datetime
     updated_at: datetime
+
+
+def ensure_transition_allowed(task: Task, new_status: TaskStatus) -> None:
+    """Check that a task may move to a new status.
+
+    Args:
+        task: The task to change.
+        new_status: The requested status.
+
+    Raises:
+        InvalidStatusTransitionError: If the transition table does not allow the
+            change. The only such changes are to the status the task already has.
+    """
+    if new_status not in ALLOWED_TRANSITIONS[task.status]:
+        raise InvalidStatusTransitionError(
+            f"Task {task.id} is already {new_status.display_name}."
+        )
 
 
 def quote_input(raw: str) -> str:

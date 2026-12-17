@@ -203,16 +203,16 @@ Single project with the `src/` layout from plan.md: application code in `src/tas
 
 ### Tests for User Story 2 (write first, confirm they FAIL) ⚠️
 
-- [ ] T020 [P] [US2] Add tests to `tests/unit/test_models.py`:
+- [X] T020 [P] [US2] Add tests to `tests/unit/test_models.py`:
   - `TaskStatus.parse` accepts `pending`, `PENDING`, `In Progress`, `in-progress`, `in_progress`, `IN_PROGRESS` and `Completed`.
   - `TaskStatus.parse` rejects `done` and `""` with the exact message `Unknown status 'done'. Valid statuses: Pending, In Progress, Completed.` (and `''` for the empty input). A 25-character status gets `Unknown status 'aaaaaaaaaaaaaaaaaaaa…', 25 characters. Valid statuses: Pending, In Progress, Completed.` (data-model.md, Quoting user input in messages).
   - A parametrized test covers all 9 cells of the transition table in data-model.md: 6 allowed and 3 same-status changes rejected with `InvalidStatusTransitionError`.
-- [ ] T021 [P] [US2] Add `change_status` tests to `tests/unit/test_service.py`:
+- [X] T021 [P] [US2] Add `change_status` tests to `tests/unit/test_service.py`:
   - It returns the old status and the updated task.
   - `updated_at` moves forward and `created_at` stays the same (FR-009).
   - A same-status change raises and `save` is never called.
   - An unknown ID raises `TaskNotFoundError`.
-- [ ] T022 [P] [US2] Create `tests/acceptance/test_us2_status.py` and add the `status` case to `tests/performance/test_performance.py`. No other US2 test task touches either file.
+- [X] T022 [P] [US2] Create `tests/acceptance/test_us2_status.py` and add the `status` case to `tests/performance/test_performance.py`. No other US2 test task touches either file.
   - **`test_us2_status.py`** runs spec User Story 2 scenarios 1–5 through `run_cli` and checks:
     - the message `Task <id> (<title>): <Old> → <New>`;
     - status names are accepted in any letter case and with spaces, hyphens or underscores;
@@ -225,9 +225,9 @@ Single project with the `src/` layout from plan.md: application code in `src/tas
 
 ### Implementation for User Story 2
 
-- [ ] T023 [US2] In `src/taskflow/models.py`, add `TaskStatus.parse(raw)`, whose error message quotes the input with `quote_input` (data-model.md, Quoting user input in messages), and an explicit `ALLOWED_TRANSITIONS: Mapping[TaskStatus, frozenset[TaskStatus]]`, plus `ensure_transition_allowed(task, new_status)`, which raises `InvalidStatusTransitionError` ("Task <id> is already <Status>."). All three follow data-model.md `TaskStatus` and `Task.status`. Makes T020 pass.
-- [ ] T024 [US2] In `src/taskflow/service.py`, implement `change_status(task_id, new_status)`. It checks the transition before changing anything, sets `status` and `updated_at` (data-model.md `Task.status`, `Task.updated_at`), saves, and returns `(old_status, task)`. Makes T021 pass.
-- [ ] T025 [US2] In `src/taskflow/cli.py`, add the `status ID STATUS` subcommand (`metavar="ID"`, `metavar="STATUS"`), run through `run_command`. It parses the ID with `parse_task_id` (data-model.md `Task.id`) first, then the status with `TaskStatus.parse`, and prints the message from contracts/cli.md. Makes T022 pass, including its performance case.
+- [X] T023 [US2] In `src/taskflow/models.py`, add `TaskStatus.parse(raw)`, whose error message quotes the input with `quote_input` (data-model.md, Quoting user input in messages), and an explicit `ALLOWED_TRANSITIONS: Mapping[TaskStatus, frozenset[TaskStatus]]`, plus `ensure_transition_allowed(task, new_status)`, which raises `InvalidStatusTransitionError` ("Task <id> is already <Status>."). All three follow data-model.md `TaskStatus` and `Task.status`. Makes T020 pass.
+- [X] T024 [US2] In `src/taskflow/service.py`, implement `change_status(task_id, new_status)`. It checks the transition before changing anything, sets `status` and `updated_at` (data-model.md `Task.status`, `Task.updated_at`), saves, and returns `(old_status, task)`. Makes T021 pass.
+- [X] T025 [US2] In `src/taskflow/cli.py`, add the `status ID STATUS` subcommand (`metavar="ID"`, `metavar="STATUS"`), run through `run_command`. It parses the ID with `parse_task_id` (data-model.md `Task.id`) first, then the status with `TaskStatus.parse`, and prints the message from contracts/cli.md. Makes T022 pass, including its performance case.
 
 **Checkpoint**: User Stories 1 and 2 both work, and each can be tested on its own.
 

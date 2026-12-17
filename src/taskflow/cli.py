@@ -21,7 +21,7 @@ from taskflow.errors import (
     TaskNotFoundError,
     ValidationError,
 )
-from taskflow.models import parse_task_id
+from taskflow.models import TaskStatus, parse_task_id
 from taskflow.service import TaskService
 from taskflow.storage import JsonFileRepository
 
@@ -142,6 +142,21 @@ def build_parser() -> argparse.ArgumentParser:
     )
     view.add_argument("task_id", metavar="ID", help="the task ID")
     view.set_defaults(handler=_cmd_view)
+
+    status = commands.add_parser(
+        "status",
+        help="change a task's status",
+        description=(
+            "Change a task's status to Pending, In Progress or Completed. "
+            "Letter case is ignored, and spaces, hyphens and underscores are "
+            "treated the same (for example: in-progress)."
+        ),
+    )
+    status.add_argument("task_id", metavar="ID", help="the task ID")
+    status.add_argument(
+        "status", metavar="STATUS", help="pending, in-progress or completed"
+    )
+    status.set_defaults(handler=_cmd_status)
     return parser
 
 
@@ -176,6 +191,16 @@ def _cmd_view(args: argparse.Namespace, service: TaskService) -> None:
         f"{label}{description}\n"
         f"  Created:     {_format_time(task.created_at)}\n"
         f"  Updated:     {_format_time(task.updated_at)}"
+    )
+
+
+def _cmd_status(args: argparse.Namespace, service: TaskService) -> None:
+    task_id = parse_task_id(args.task_id)
+    new_status = TaskStatus.parse(args.status)
+    old_status, task = service.change_status(task_id, new_status)
+    print(
+        f"Task {task.id} ({task.title}): "
+        f"{old_status.display_name} → {task.status.display_name}"
     )
 
 

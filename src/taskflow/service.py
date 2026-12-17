@@ -2,6 +2,7 @@
 
 import logging
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import datetime
 from enum import Enum
 from typing import Final, Protocol
@@ -9,6 +10,8 @@ from typing import Final, Protocol
 from taskflow.models import (
     Task,
     TaskCollection,
+    TaskStatus,
+    ensure_transition_allowed,
     validate_description,
     validate_title,
 )
@@ -110,3 +113,29 @@ class TaskService:
             TaskNotFoundError: If no task has that ID.
         """
         return self._repository.load().get(task_id)
+
+    def change_status(
+        self, task_id: int, new_status: TaskStatus
+    ) -> tuple[TaskStatus, Task]:
+        """Move a task to a new status.
+
+        Args:
+            task_id: The ID of the task.
+            new_status: The requested status.
+
+        Returns:
+            The previous status and the updated task.
+
+        Raises:
+            TaskNotFoundError: If no task has that ID.
+            InvalidStatusTransitionError: If the change is not allowed. Nothing
+                is saved.
+        """
+        collection = self._repository.load()
+        task = collection.get(task_id)
+        ensure_transition_allowed(task, new_status)
+        updated = replace(task, status=new_status, updated_at=self._now())
+        collection.tasks[task_id] = updated
+        self._repository.save(collection)
+        logger.info("Changed status of task %d", task_id)
+        return task.status, updated
