@@ -11,6 +11,7 @@ import os
 import re
 import sys
 from collections.abc import Callable, Sequence
+from datetime import datetime
 from pathlib import Path
 from typing import TextIO
 
@@ -20,6 +21,7 @@ from taskflow.errors import (
     TaskNotFoundError,
     ValidationError,
 )
+from taskflow.models import parse_task_id
 from taskflow.service import TaskService
 from taskflow.storage import JsonFileRepository
 
@@ -118,8 +120,67 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="print diagnostic logs to stderr",
     )
-    parser.add_subparsers(dest="command", metavar="COMMAND", required=True)
+    commands = parser.add_subparsers(dest="command", metavar="COMMAND", required=True)
+
+    add = commands.add_parser("add", help="create a task", description="Create a task.")
+    add.add_argument("title", metavar="TITLE", help="the task title")
+    add.add_argument(
+        "-d",
+        "--description",
+        metavar="DESCRIPTION",
+        help="an optional longer description",
+    )
+    add.set_defaults(handler=_cmd_add)
+
+    list_ = commands.add_parser(
+        "list", help="list all tasks", description="List all tasks in ID order."
+    )
+    list_.set_defaults(handler=_cmd_list)
+
+    view = commands.add_parser(
+        "view", help="show every detail of a task", description="Show one task."
+    )
+    view.add_argument("task_id", metavar="ID", help="the task ID")
+    view.set_defaults(handler=_cmd_view)
     return parser
+
+
+def _cmd_add(args: argparse.Namespace, service: TaskService) -> None:
+    task = service.create_task(args.title, args.description)
+    print(f"Created task {task.id}: {task.title}")
+
+
+def _cmd_list(args: argparse.Namespace, service: TaskService) -> None:
+    tasks = service.list_tasks()
+    if not tasks:
+        print('No tasks yet. Create one with: taskflow add "My first task"')
+        return
+    rows = [("ID", "STATUS", "TITLE")] + [
+        (str(task.id), task.status.display_name, task.title) for task in tasks
+    ]
+    id_width = max(len(row[0]) for row in rows)
+    status_width = max(len(row[1]) for row in rows)
+    for task_id, status, title in rows:
+        print(f"{task_id:<{id_width}}  {status:<{status_width}}  {title}")
+
+
+def _cmd_view(args: argparse.Namespace, service: TaskService) -> None:
+    task = service.get_task(parse_task_id(args.task_id))
+    label = "  Description: "
+    description = task.description or "(none)"
+    description = description.replace("\n", "\n" + " " * len(label))
+    print(
+        f"Task {task.id}\n"
+        f"  Title:       {task.title}\n"
+        f"  Status:      {task.status.display_name}\n"
+        f"{label}{description}\n"
+        f"  Created:     {_format_time(task.created_at)}\n"
+        f"  Updated:     {_format_time(task.updated_at)}"
+    )
+
+
+def _format_time(moment: datetime) -> str:
+    return moment.strftime("%Y-%m-%d %H:%M %:z")
 
 
 def run_command(action: Callable[[], None]) -> int:

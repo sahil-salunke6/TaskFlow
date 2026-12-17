@@ -159,7 +159,7 @@ Single project with the `src/` layout from plan.md: application code in `src/tas
 
 ### Tests for User Story 1 (write first, confirm they FAIL) ⚠️
 
-- [ ] T016 [P] [US1] Create `tests/unit/test_service.py` with tests for `create_task`, `list_tasks` and `get_task`, using `InMemoryRepository` and `FixedClock`:
+- [X] T016 [P] [US1] Create `tests/unit/test_service.py` with tests for `create_task`, `list_tasks` and `get_task`, using `InMemoryRepository` and `FixedClock`:
   - New tasks are Pending, with `created_at == updated_at` taken from the clock.
   - Title and description are trimmed, and a whitespace-only description is stored as `None`.
   - IDs go up 1, 2, 3.
@@ -167,7 +167,7 @@ Single project with the `src/` layout from plan.md: application code in `src/tas
   - `list_tasks` returns tasks in ID order, and `get_task` returns the task. Neither calls `save` (data-model.md, read-only methods).
   - `get_task` on an unknown ID raises `TaskNotFoundError`.
   - `TaskService(repository)` with no clock stamps new tasks with a tz-aware time between the times taken just before and just after the call.
-- [ ] T017 [P] [US1] Create **two files**: `tests/acceptance/test_us1_capture_review.py` and `tests/performance/test_performance.py`. No other task in this phase touches them.
+- [X] T017 [P] [US1] Create **two files**: `tests/acceptance/test_us1_capture_review.py` and `tests/performance/test_performance.py`. No other task in this phase touches them.
   - **`test_us1_capture_review.py`** drives `run_cli` against contracts/cli.md (`add`, `list`, `view`) and covers:
     - spec User Story 1, scenarios 1–7;
     - persistence across separate `main()` calls;
@@ -188,8 +188,8 @@ Single project with the `src/` layout from plan.md: application code in `src/tas
 
 ### Implementation for User Story 1
 
-- [ ] T018 [US1] In `src/taskflow/service.py`, implement `create_task(title, description=None)`, `list_tasks()` and `get_task(task_id)`. Validate input through the models validators (data-model.md `Task.title`, `Task.description`) before changing anything. Set `created_at` and `updated_at` from the clock (data-model.md `Task.created_at`, `Task.updated_at`). Assign IDs through `TaskCollection.add` (data-model.md `TaskCollection.next_id`). When no clock was given, use `datetime.now().astimezone()`. `list_tasks` and `get_task` only load; they never call `save`. Log task IDs only at INFO or DEBUG level. Makes T016 pass.
-- [ ] T019 [US1] In `src/taskflow/cli.py`, add the `add TITLE [-d DESCRIPTION]` (`metavar="TITLE"`, `metavar="DESCRIPTION"`), `list` and `view ID` (`metavar="ID"`) subcommands, each run through `run_command`. `view` parses the ID with `parse_task_id` (data-model.md `Task.id`) before any lookup. Add formatters for the `Created task …` message, the list table (`ID  STATUS  TITLE`, columns sized to their content, titles never cut short), the empty-list hint, and the `view` block with times shown as `%Y-%m-%d %H:%M` plus the `±HH:MM` offset. All output must match contracts/cli.md exactly. Makes T017 pass: the acceptance tests in `test_us1_capture_review.py` with the normal run, and the `list`, `view` and `add` timing cases with `uv run pytest -m performance --no-cov`.
+- [X] T018 [US1] In `src/taskflow/service.py`, implement `create_task(title, description=None)`, `list_tasks()` and `get_task(task_id)`. Validate input through the models validators (data-model.md `Task.title`, `Task.description`) before changing anything. Set `created_at` and `updated_at` from the clock (data-model.md `Task.created_at`, `Task.updated_at`). Assign IDs through `TaskCollection.add` (data-model.md `TaskCollection.next_id`). When no clock was given, use `datetime.now().astimezone()`. `list_tasks` and `get_task` only load; they never call `save`. Log task IDs only at INFO or DEBUG level. Makes T016 pass.
+- [X] T019 [US1] In `src/taskflow/cli.py`, add the `add TITLE [-d DESCRIPTION]` (`metavar="TITLE"`, `metavar="DESCRIPTION"`), `list` and `view ID` (`metavar="ID"`) subcommands, each run through `run_command`. `view` parses the ID with `parse_task_id` (data-model.md `Task.id`) before any lookup. Add formatters for the `Created task …` message, the list table (`ID  STATUS  TITLE`, columns sized to their content, titles never cut short), the empty-list hint, and the `view` block with times shown as `%Y-%m-%d %H:%M` plus the `±HH:MM` offset. All output must match contracts/cli.md exactly. Makes T017 pass: the acceptance tests in `test_us1_capture_review.py` with the normal run, and the `list`, `view` and `add` timing cases with `uv run pytest -m performance --no-cov`.
 
 **Checkpoint**: The MVP works. `taskflow add`, `list` and `view` run from start to finish with persistence, all US1 tests pass, and `uv run pytest -m performance --no-cov` passes for its three cases.
 
