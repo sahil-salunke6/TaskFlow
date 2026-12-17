@@ -163,6 +163,24 @@ class TaskService:
         logger.info("Updated task %d", task_id)
         return before, after
 
+    def delete_task(self, task_id: int) -> Task:
+        """Permanently delete a task. Its ID is never reused.
+
+        Args:
+            task_id: The ID of the task.
+
+        Returns:
+            The removed task.
+
+        Raises:
+            TaskNotFoundError: If no task has that ID. Nothing is saved.
+        """
+        collection = self._repository.load()
+        task = collection.remove(task_id)
+        self._repository.save(collection)
+        logger.info("Deleted task %d", task_id)
+        return task
+
     def change_status(
         self, task_id: int, new_status: TaskStatus
     ) -> tuple[TaskStatus, Task]:

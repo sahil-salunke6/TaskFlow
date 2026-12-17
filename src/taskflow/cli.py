@@ -177,6 +177,14 @@ def build_parser() -> argparse.ArgumentParser:
         "status", metavar="STATUS", help="pending, in-progress or completed"
     )
     status.set_defaults(handler=_cmd_status)
+
+    delete = commands.add_parser(
+        "delete",
+        help="permanently delete a task",
+        description="Permanently delete a task. There is no confirmation prompt.",
+    )
+    delete.add_argument("task_id", metavar="ID", help="the task ID")
+    delete.set_defaults(handler=_cmd_delete)
     return parser
 
 
@@ -244,6 +252,11 @@ def _cmd_status(args: argparse.Namespace, service: TaskService) -> None:
         f"Task {task.id} ({task.title}): "
         f"{old_status.display_name} → {task.status.display_name}"
     )
+
+
+def _cmd_delete(args: argparse.Namespace, service: TaskService) -> None:
+    task = service.delete_task(parse_task_id(args.task_id))
+    print(f"Deleted task {task.id}: {task.title}")
 
 
 def _format_time(moment: datetime) -> str:

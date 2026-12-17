@@ -279,12 +279,12 @@ Single project with the `src/` layout from plan.md: application code in `src/tas
 
 ### Tests for User Story 4 (write first, confirm they FAIL) ⚠️
 
-- [ ] T030 [P] [US4] Add `delete_task` tests to `tests/unit/test_service.py`:
+- [X] T030 [P] [US4] Add `delete_task` tests to `tests/unit/test_service.py`:
   - it returns the removed task;
   - `next_id` is unchanged (data-model.md `TaskCollection.next_id`);
   - after deleting the highest ID, the next `create_task` gets a new ID;
   - an unknown ID raises `TaskNotFoundError` and `save` is never called.
-- [ ] T031 [P] [US4] Create `tests/acceptance/test_us4_delete.py` and add the `delete` case to `tests/performance/test_performance.py`. No other US4 test task touches either file.
+- [X] T031 [P] [US4] Create `tests/acceptance/test_us4_delete.py` and add the `delete` case to `tests/performance/test_performance.py`. No other US4 test task touches either file.
   - **`test_us4_delete.py`** runs spec User Story 4 scenarios 1–3 through `run_cli` and checks:
     - the message `Deleted task <id>: <title>`;
     - the "ID not reused" check across separate runs;
@@ -293,8 +293,8 @@ Single project with the `src/` layout from plan.md: application code in `src/tas
 
 ### Implementation for User Story 4
 
-- [ ] T032 [US4] In `src/taskflow/service.py`, implement `delete_task(task_id) -> Task` using `TaskCollection.remove` (data-model.md `TaskCollection.tasks`, `TaskCollection.next_id`). It saves and returns the removed task. Makes T030 pass.
-- [ ] T033 [US4] In `src/taskflow/cli.py`, add the `delete ID` subcommand, run through `run_command`. It parses the ID with `parse_task_id` (data-model.md `Task.id`) before any lookup, and prints the message from contracts/cli.md. Makes T031 pass, including its performance case. With it, all six SC-002 timing cases exist and pass.
+- [X] T032 [US4] In `src/taskflow/service.py`, implement `delete_task(task_id) -> Task` using `TaskCollection.remove` (data-model.md `TaskCollection.tasks`, `TaskCollection.next_id`). It saves and returns the removed task. Makes T030 pass.
+- [X] T033 [US4] In `src/taskflow/cli.py`, add the `delete ID` subcommand, run through `run_command`. It parses the ID with `parse_task_id` (data-model.md `Task.id`) before any lookup, and prints the message from contracts/cli.md. Makes T031 pass, including its performance case. With it, all six SC-002 timing cases exist and pass.
 
 **Checkpoint**: Every user story works and can be tested on its own.
 
