@@ -79,7 +79,7 @@ User-facing results are not diagnostics. Success messages go to stdout and error
 | 2 | Command-line usage error (unknown command, missing argument) | raised by argparse |
 | 3 | Data file problem (unreadable, invalid, unwritable, newer format) | `DataFileError` |
 
-Unexpected exceptions are logged with a traceback (visible only with `--verbose`), and the user sees a generic message with exit code 1. They never see a stack trace (FR-028).
+Unexpected exceptions are logged with a traceback (visible only with `--verbose`), and the user sees the generic message from contracts/cli.md with exit code 1. They never see a stack trace (FR-028).
 
 **Rationale**: This meets FR-026, FR-027 and FR-028 and constitution Principle V. A separate exit code for storage problems lets scripts tell "fix your input" apart from "fix your data file".
 
@@ -106,6 +106,14 @@ Unexpected exceptions are logged with a traceback (visible only with `--verbose`
 
 coverage.py cannot hold two report settings in one configuration file, so the domain gate is a documented command. It is recorded in a comment in `pyproject.toml`, run as its own CI step, and listed in quickstart.md. Verified on Python 3.14.6 with coverage 7.18: a module at 50% coverage makes the command exit 2 with "Coverage failure".
 
-**Decision (performance, SC-002)**: The timing check lives in `tests/performance/test_performance.py`, marked `@pytest.mark.performance`. The marker is registered in `[tool.pytest.ini_options] markers`, and `addopts` includes `-m "not performance"`, so the default run and CI skip it and cannot fail at random because of timing. To run it separately: `uv run pytest -m performance --no-cov`. The later `-m` overrides the one in `addopts`, and `--no-cov` stops the coverage gate from failing a partial run. Both behaviours were verified on pytest 9.2. The threshold comes from SC-002: with 1,000 tasks seeded, each command run as `python -m taskflow` in a subprocess must have a median wall-clock time under 1.0 s over 3 runs.
+**Decision (performance, SC-002)**: The timing check lives in `tests/performance/test_performance.py`, marked `@pytest.mark.performance`. The marker is registered in `[tool.pytest.ini_options] markers`, and `addopts` includes `-m "not performance"`, so the default test run never includes timing checks. CI runs it in its own `performance` job with `uv run pytest -m performance --no-cov`, on every push and pull request. That job is a required merge gate, just like the `test` job. The later `-m` overrides the one in `addopts`, and `--no-cov` stops the coverage gate from failing a partial run. Both behaviours were verified on pytest 9.2. The threshold comes from SC-002: with 1,000 tasks seeded, each command run as `python -m taskflow` in a subprocess must have a median wall-clock time under 1.0 s over 3 runs.
 
-**Alternatives considered**: A `pytest-benchmark` or `pytest-timeout` dependency (third-party, which Principle III discourages); timing assertions in the default suite (flaky on shared CI runners).
+**Why a separate CI job** (the constitution requires the full suite to pass on every merge):
+- The performance tests are part of the suite and must pass before merge, so they cannot be left out of CI.
+- Timing depends on the machine. Keeping it in its own job means the functional and coverage results in the `test` job never depend on runner speed.
+- A slow runner shows up as a failed `performance` job, which can be read, and re-run, on its own, separately from a real functional failure.
+- The job runs without coverage instrumentation, so the timings are not slowed by tracing, and the coverage gates are not affected by a partial run.
+
+SC-002 is defined as a measurement on the developer's machine. That measurement is still taken and recorded in the PR (T038). The CI job enforces the same 1.0 s threshold on every change. If the CI job fails only because the runner is slow, the fix is to make the code faster or to investigate the runner, never to raise the threshold or drop the job.
+
+**Alternatives considered**: A `pytest-benchmark` or `pytest-timeout` dependency (third-party, which Principle III discourages); timing assertions in the default suite (they would make functional results depend on runner speed); leaving the check out of CI and running it only by hand (rejected because the constitution requires the full suite to pass on every merge).

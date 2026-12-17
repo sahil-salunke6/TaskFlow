@@ -24,9 +24,10 @@ uv run ruff check .
 uv run mypy
 uv run pytest                    # all tests except the performance check; fails if package coverage < 80%
 uv run coverage report --include="*/taskflow/models.py,*/taskflow/service.py" --fail-under=80   # domain coverage gate
+uv run pytest -m performance --no-cov   # SC-002 timing tests (section 6)
 ```
 
-Expected: every command exits 0. The pytest summary shows package coverage of at least 80%, with the performance tests reported as deselected. The domain coverage report for `models.py` and `service.py` is at least 80% (SC-006, constitution Testing constraint, research R10). CI runs these same commands.
+Expected: every command exits 0. The first pytest summary shows package coverage of at least 80%, with the performance tests reported as deselected, because they are run by the last command instead. The domain coverage report for `models.py` and `service.py` is at least 80% (SC-006, constitution Testing constraint, research R10). CI runs these same commands in two required jobs: `test` runs the first five, and `performance` runs the last one (plan.md, CI jobs).
 
 ## 2. Demo walkthrough (SC-007)
 
@@ -60,14 +61,18 @@ Each of these exits **1** with an `Error:` message on stderr. Afterwards `demo-t
 ```bash
 $TF add "   "                         # Title is required.
 $TF add "$(python -c 'print("x"*201)')"   # at most 200 characters (got 201)
+$TF add "Ok" -d "$(python -c 'print("x"*2001)')"   # at most 2000 characters (got 2001)
 $TF view abc                          # Task ID must be a positive whole number
+$TF view 01                           # Task ID must be a positive whole number (no leading zeros)
 $TF view 99                           # No task with ID 99
+$TF update 99 --title "x"             # No task with ID 99
 $TF update 1                          # Nothing to update
+$TF status abc completed              # Task ID must be a positive whole number
 $TF status 1 pending                  # Task 1 is already Pending
 $TF status 1 done                     # Unknown status 'done'. Valid statuses: …
 ```
 
-`$TF frobnicate` exits **2** with usage help.
+These exit **2** with usage help, and also leave the file unchanged: `$TF frobnicate`, `$TF add` (missing TITLE), `$TF status 1` (missing STATUS).
 
 ## 4. Data file safety (FR-020 to FR-023, SC-003, SC-005)
 
@@ -96,13 +101,13 @@ Check for privacy (constitution Principle V, research R6): in the `-v` output, n
 
 ## 6. Performance check (SC-002), run separately
 
-This check measures time, so it is kept out of the default `uv run pytest` run and CI to avoid failures caused by a slow machine:
+This check measures time, so it is kept out of the default `uv run pytest` run and runs on its own. In CI it is the required `performance` job, which runs on every push and pull request (plan.md, CI jobs). Locally:
 
 ```bash
 uv run pytest -m performance --no-cov
 ```
 
-Expected: passes. It seeds 1,000 tasks and runs each of `list`, `view`, `add`, `update`, `status` and `delete` three times as `python -m taskflow` subprocesses. The median time for each command must be under **1.0 s** (SC-002). Run it on the developer's machine before opening the pull request, and record the result in the PR description (plan.md, Development Workflow).
+Expected: passes. It seeds 1,000 tasks and runs each of `list`, `view`, `add`, `update`, `status` and `delete` three times as `python -m taskflow` subprocesses. The median time for each command must be under **1.0 s** (SC-002). SC-002 is defined as a measurement on the developer's machine, so run it there before opening the pull request and record the result in the PR description (plan.md, Development Workflow). CI enforces the same threshold on every change.
 
 ## 7. First-time user check (SC-001), manual
 

@@ -27,7 +27,13 @@ So a plain `uv run pytest` measures coverage and skips timing checks. Coverage h
 - the whole package, through `[tool.coverage.report] fail_under = 80`;
 - the domain modules, through `uv run coverage report --include="*/taskflow/models.py,*/taskflow/service.py" --fail-under=80`, which is recorded in a `pyproject.toml` comment and run as its own CI step.
 
-The SC-002 performance check (`tests/performance/`) runs separately with `uv run pytest -m performance --no-cov`. `[tool.mypy]` sets `strict = true` and `files = ["src", "tests"]`, so a plain `uv run mypy` checks everything.
+The SC-002 performance check (`tests/performance/`) runs separately with `uv run pytest -m performance --no-cov`.
+
+**CI jobs**: `.github/workflows/ci.yml` runs on every push and every pull request, with two independent jobs. Both are required merge gates for `main`:
+- `test`: format check, lint, type check, `uv run pytest` (every test except the performance tests, with the package coverage gate), then the domain coverage gate.
+- `performance`: `uv run pytest -m performance --no-cov`, the SC-002 timing tests.
+
+*Why a separate job* (research R10): The constitution requires the full suite, performance tests included, to pass on every merge. But timing depends on the machine. Keeping the timing tests in their own job means functional and coverage results never depend on runner speed, a slow runner shows up as a clearly labelled failure that can be re-run on its own, and the timings are taken without coverage tracing. Leaving out the performance tests is the only difference between the default local run and the `test` job. Neither job is optional. `[tool.mypy]` sets `strict = true` and `files = ["src", "tests"]`, so a plain `uv run mypy` checks everything.
 
 **Target Platform**: Any OS with CPython 3.14: Windows, macOS and Linux. Development and verification happen on Windows 11. Paths use `pathlib` and `Path.home()`.
 
@@ -48,7 +54,7 @@ Checked against `.specify/memory/constitution.md` v1.1.0.
 | # | Principle / Constraint | How this plan complies | Pre-research | Post-design |
 |---|------------------------|------------------------|:---:|:---:|
 | I | Code Quality: target version; format, lint, type check with zero errors; type hints and docstrings; PEP 8 | Python 3.14 declared in `pyproject.toml`; `ruff format`, `ruff check` (rule sets E, F, W, I, N, UP, B, SIM, D with the Google docstring convention, ANN) and `mypy --strict` are configured in `pyproject.toml` and run in CI | ✅ | ✅ |
-| II | Test-First (NON-NEGOTIABLE): red-green-refactor; every story has an acceptance test; regression tests; full suite on merge | Tasks will be ordered tests before code per layer. `tests/acceptance/test_us1_*.py` to `test_us4_*.py` map one-to-one to the user stories. CI runs the full suite | ✅ | ✅ |
+| II | Test-First (NON-NEGOTIABLE): red-green-refactor; every story has an acceptance test; regression tests; full suite on merge | Tasks will be ordered tests before code per layer. `tests/acceptance/test_us1_*.py` to `test_us4_*.py` map one-to-one to the user stories. Every test, including the SC-002 performance tests, is written before the code it covers. CI runs the full suite in two required jobs, `test` and `performance` (see CI jobs above) | ✅ | ✅ |
 | III | Simplicity & Boundaries: YAGNI; domain separate from I/O; justify dependencies; track violations | Four modules with one-way dependencies; the service depends on a one-method-pair `TaskRepository` Protocol (research R8). No runtime dependencies. Development tools are justified in R1. No plugin or configuration system. The only optional setting is `--data-file`, which FR-024 requires | ✅ | ✅ |
 | IV | Data Integrity: explicit transitions; validate at the boundary; atomic multi-record writes; migration path | Explicit transition table ([data-model.md](./data-model.md)); validation in `models.py` called by the service before any change; whole-file atomic replace (R3); `schema_version` plus a migration table (R4) | ✅ | ✅ |
 | V | Observability & Errors: `logging` not `print` for diagnostics; specific exception types; actionable messages; no personal data in logs | `taskflow` logger, silent by default, `--verbose` sends it to stderr (R6). `TaskFlowError` hierarchy (R7). Every message in [contracts/cli.md](./contracts/cli.md) says how to fix the problem. Logs use IDs only. `print` is used only in `cli.py`, for the program's actual output, not diagnostics (R6) | ✅ | ✅ |
@@ -87,7 +93,7 @@ specs/001-taskflow-cli-tasks/
 pyproject.toml                   # project metadata, console script, ruff/mypy/pytest/coverage config, perf marker
 uv.lock                          # pinned, verified dependency versions
 .python-version                  # 3.14
-.github/workflows/ci.yml         # format, lint, type-check, tests + package coverage, domain coverage gate
+.github/workflows/ci.yml         # job `test`: format, lint, type-check, tests + package coverage, domain coverage gate; job `performance`: SC-002 timing tests
 README.md                        # install + usage (points to quickstart)
 
 src/taskflow/
@@ -107,14 +113,14 @@ tests/
 ├── integration/
 │   ├── test_storage.py          # round-trip, missing file, corrupt/invalid file, newer version
 │   └── test_storage_atomicity.py  # failed replace leaves old file intact, no temp files left
-└── acceptance/
-    ├── test_us1_capture_review.py
-    ├── test_us2_status.py
-    ├── test_us3_edit.py
-    ├── test_us4_delete.py
-│   └── test_cli_general.py      # help, usage errors, exit codes, verbose/stderr privacy, subprocess smoke
+├── acceptance/
+│   ├── test_cli_general.py      # usage errors, exit-code mapping, verbose/stderr privacy, unexpected errors, help, subprocess smoke
+│   ├── test_us1_capture_review.py
+│   ├── test_us2_status.py
+│   ├── test_us3_edit.py
+│   └── test_us4_delete.py
 └── performance/
-    └── test_performance.py      # SC-002 timing check; marker `performance`, excluded from default run
+    └── test_performance.py      # SC-002 timing check; marker `performance`; left out of the default run, run by the `performance` CI job
 ```
 
 **Structure Decision**: A single project using the `src/` layout, with one module per layer instead of one folder per layer, because each layer is a single small file. That is the simplest structure that still keeps models, business logic, storage and CLI apart (Principle III). Tests are split by level, so the domain unit tests run with no filesystem access.
@@ -125,7 +131,7 @@ These follow from the constitution's Development Workflow & Quality Gates. They 
 
 - **Branch**: All implementation for this feature MUST be done on the feature branch `001-taskflow-cli-tasks`, created from the current main line, never directly on `main` or `master`. The Spec Kit documents in `specs/001-taskflow-cli-tasks/` are committed on the same branch.
 - **Commits**: Small and focused on one change, using Conventional Commits (`test:`, `feat:`, `chore:`, `docs:`). Ideally each green test-and-implementation pair is its own commit, so the red-to-green order is visible.
-- **Pull request**: The finished feature MUST reach `main` through a pull request from `001-taskflow-cli-tasks`. The PR must be reviewed by someone who confirms it follows the constitution, and every CI gate must pass (format, lint, type check, full test suite, package coverage gate, domain coverage gate). The SC-002 performance check result (`uv run pytest -m performance --no-cov`) and the manual quickstart validation (T039) are recorded in the PR description.
+- **Pull request**: The finished feature MUST reach `main` through a pull request from `001-taskflow-cli-tasks`. The PR must be reviewed by someone who confirms it follows the constitution, and every CI gate must pass: in the `test` job, format, lint, type check, the test suite, the package coverage gate and the domain coverage gate; and the whole `performance` job. The SC-002 measurement on the developer's machine (`uv run pytest -m performance --no-cov`) and the manual quickstart validation (T039) are recorded in the PR description.
 
 ## Complexity Tracking
 

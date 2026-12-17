@@ -27,7 +27,7 @@ python -m taskflow [--data-file PATH] [--verbose] <command> [arguments]
 | Code | Meaning |
 |------|---------|
 | 0 | Success |
-| 1 | Operation rejected: invalid input, unknown task ID, invalid status change, or an unexpected internal error |
+| 1 | Operation rejected: invalid input, unknown task ID, invalid status change, or an unexpected internal error (message: `Error: Something went wrong inside TaskFlow. Run the command again with --verbose for details.`) |
 | 2 | Usage error: unknown command, missing or extra arguments (argparse) |
 | 3 | Data file error: cannot read, invalid content, cannot write, or written by a newer TaskFlow |
 
@@ -116,6 +116,7 @@ Task 1 (Write final report): Pending → In Progress
 Errors (exit 1):
 - `Error: Task 1 is already In Progress.`
 - `Error: Unknown status 'done'. Valid statuses: Pending, In Progress, Completed.`
+- A status longer than 20 characters is shortened: `Error: Unknown status 'aaaaaaaaaaaaaaaaaaaa…', 25 characters. Valid statuses: Pending, In Progress, Completed.`
 
 ### `delete ID`
 
@@ -134,7 +135,8 @@ Another way to get built-in help (FR-029, FR-030). `taskflow help` prints the sa
 
 | Input | Message | Exit |
 |-------|---------|------|
-| ID is not a positive whole number (`abc`, `0`, `-3`, `1.5`) | `Error: Task ID must be a positive whole number (got 'abc').` | 1 |
+| ID does not match the ASCII pattern `[1-9][0-9]*` exactly (for example `abc`, `0`, `01`, `-3`, `+1`, `1.5`, `1_000`, `" 1"`, or non-ASCII digits such as `١`) | `Error: Task ID must be a positive whole number (got 'abc').` | 1 |
+| An invalid ID longer than 20 characters | `Error: Task ID must be a positive whole number (got '99999999999999999999…', 5000 characters).` The first 20 characters are shown, then `…` and the total length (data-model.md, Quoting user input in messages) | 1 |
 | ID does not exist | `Error: No task with ID 99. Run 'taskflow list' to see task IDs.` (the first sentence comes from the domain error; the CLI adds the `taskflow list` hint) | 1 |
 
 ## Data file errors (exit 3)
@@ -147,7 +149,7 @@ Another way to get built-in help (FR-029, FR-030). `taskflow help` prints the sa
 
 ## Usage errors (exit 2)
 
-argparse handles these and keeps its own output format. The `Error: ` prefix is not used. The parser is created with `prog="taskflow"`. It uses `metavar="PATH"` for `--data-file`, `metavar="COMMAND"` for the subcommand, `metavar="ID"` for task IDs and `metavar="STATUS"` for the status argument, so the usage lines match this document. stdout is empty, and stderr has exactly two parts: a usage line, then an error line. The format below was checked on Python 3.14.6:
+argparse handles these and keeps its own output format. The `Error: ` prefix is not used. The parser is created with `prog="taskflow"`. It uses `metavar="PATH"` for `--data-file`, `metavar="COMMAND"` for the subcommand, `metavar="TITLE"` for the `add` title, `metavar="DESCRIPTION"` for `add -d`, `metavar="ID"` for task IDs and `metavar="STATUS"` for the status argument, so the usage lines match this document. stdout is empty, and stderr has exactly two parts: a usage line, then an error line. The format below was checked on Python 3.14.6:
 
 ```text
 $ taskflow
@@ -161,7 +163,17 @@ taskflow: error: argument COMMAND: invalid choice: 'frobnicate' (choose from 'ad
 $ taskflow view
 usage: taskflow view [-h] ID
 taskflow view: error: the following arguments are required: ID
+
+$ taskflow add
+usage: taskflow add [-h] [-d DESCRIPTION] TITLE
+taskflow add: error: the following arguments are required: TITLE
+
+$ taskflow status 1
+usage: taskflow status [-h] ID STATUS
+taskflow status: error: the following arguments are required: STATUS
 ```
+
+A usage error never reads or writes the data file, so its bytes stay exactly as they were.
 
 - **What the tests check:** the first line of stderr starts with `usage: taskflow`, the last line starts with `taskflow` and contains `: error: `, and the exit code is 2. The text after `error:` belongs to argparse, so the tests check for its key words (for example `invalid choice: 'frobnicate'` or `required: COMMAND`) instead of the whole sentence.
 - **Colour:** Python 3.14's argparse may colour this output when stderr is a terminal. It respects `NO_COLOR`, and captured output (tests, pipes) is plain text. Tests set `NO_COLOR=1` and unset `FORCE_COLOR` so their results don't depend on the environment.
