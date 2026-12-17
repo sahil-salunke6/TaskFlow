@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taskflow.local/schemas/data-file/v1.json",
+  "title": "TaskFlow data file, format version 1",
+  "description": "Contract for ~/.taskflow/tasks.json (or the --data-file path). Written atomically as UTF-8, 2-space indented, with ensure_ascii=false so that non-English text and emoji stay readable. TaskFlow enforces these rules in its own standard-library loader. This schema is the human-readable reference that the loader and its tests are written against; no JSON Schema library is used.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "next_id", "tasks"],
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "description": "Format version. A file with a higher version is rejected with an 'upgrade TaskFlow' error; lower versions are migrated on load."
+    },
+    "next_id": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The ID the next new task will get. Must be greater than every task id. Never goes down, so IDs of deleted tasks are not reused."
+    },
+    "tasks": {
+      "type": "array",
+      "description": "TaskFlow writes tasks in ascending id order, but readers MUST accept valid task records in any order and sort by id when presenting them. ids are unique.",
+      "items": { "$ref": "#/$defs/task" }
+    }
+  },
+  "$defs": {
+    "task": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "description", "status", "created_at", "updated_at"],
+      "properties": {
+        "id": { "type": "integer", "minimum": 1 },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*$",
+          "description": "Trimmed, single-line, non-empty."
+        },
+        "description": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "maxLength": 2000,
+          "description": "Trimmed; null when absent. Line breaks allowed."
+        },
+        "status": { "enum": ["pending", "in_progress", "completed"] },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 with UTC offset, e.g. 2026-12-17T10:15:00.123456+05:30."
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 with UTC offset; never earlier than created_at."
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "schema_version": 1,
+      "next_id": 3,
+      "tasks": [
+        {
+          "id": 1,
+          "title": "Write report",
+          "description": "Q4 numbers",
+          "status": "in_progress",
+          "created_at": "2026-12-17T10:15:00.000000+05:30",
+          "updated_at": "2026-12-17T11:02:41.513220+05:30"
+        }
+      ]
+    }
+  ]
+}
