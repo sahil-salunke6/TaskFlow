@@ -22,7 +22,7 @@ from taskflow.errors import (
     ValidationError,
 )
 from taskflow.models import TaskStatus, parse_task_id
-from taskflow.service import TaskService
+from taskflow.service import UNSET, TaskService, Unset
 from taskflow.storage import JsonFileRepository
 
 logger = logging.getLogger(__name__)
@@ -143,6 +143,26 @@ def build_parser() -> argparse.ArgumentParser:
     view.add_argument("task_id", metavar="ID", help="the task ID")
     view.set_defaults(handler=_cmd_view)
 
+    update = commands.add_parser(
+        "update",
+        help="change a task's title or description",
+        description="Change a task's title and/or description.",
+    )
+    update.add_argument("task_id", metavar="ID", help="the task ID")
+    update.add_argument("--title", metavar="TITLE", help="the new title")
+    description_group = update.add_mutually_exclusive_group()
+    description_group.add_argument(
+        "--description",
+        metavar="TEXT",
+        help='the new description ("" clears it)',
+    )
+    description_group.add_argument(
+        "--clear-description",
+        action="store_true",
+        help="remove the description",
+    )
+    update.set_defaults(handler=_cmd_update)
+
     status = commands.add_parser(
         "status",
         help="change a task's status",
@@ -192,6 +212,28 @@ def _cmd_view(args: argparse.Namespace, service: TaskService) -> None:
         f"  Created:     {_format_time(task.created_at)}\n"
         f"  Updated:     {_format_time(task.updated_at)}"
     )
+
+
+def _cmd_update(args: argparse.Namespace, service: TaskService) -> None:
+    task_id = parse_task_id(args.task_id)
+    if args.title is None and args.description is None and not args.clear_description:
+        raise ValidationError(
+            "Nothing to update. Give --title, --description or --clear-description."
+        )
+    title: str | Unset = UNSET if args.title is None else args.title
+    description: str | None | Unset = UNSET
+    if args.clear_description:
+        description = None
+    elif args.description is not None:
+        description = args.description
+    before, after = service.update_task(task_id, title=title, description=description)
+    changes = []
+    if not isinstance(title, Unset):
+        changes.append("title changed")
+    if not isinstance(description, Unset):
+        cleared = after.description is None
+        changes.append("description cleared" if cleared else "description changed")
+    print(f"Updated task {before.id} ({after.title}): {' and '.join(changes)}")
 
 
 def _cmd_status(args: argparse.Namespace, service: TaskService) -> None:

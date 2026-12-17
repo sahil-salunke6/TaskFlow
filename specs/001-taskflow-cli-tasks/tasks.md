@@ -241,7 +241,7 @@ Single project with the `src/` layout from plan.md: application code in `src/tas
 
 ### Tests for User Story 3 (write first, confirm they FAIL) ⚠️
 
-- [ ] T026 [P] [US3] Add `update_task` tests to `tests/unit/test_service.py`:
+- [X] T026 [P] [US3] Add `update_task` tests to `tests/unit/test_service.py`:
   - title only;
   - description only;
   - `description=None` clears it;
@@ -251,7 +251,7 @@ Single project with the `src/` layout from plan.md: application code in `src/tas
   - an unknown ID → `TaskNotFoundError`;
   - for every rejection, `save` is never called;
   - `created_at` and `status` never change, and `updated_at` moves forward on success.
-- [ ] T027 [P] [US3] Create `tests/acceptance/test_us3_edit.py` and add the `update` case to `tests/performance/test_performance.py`. No other US3 test task touches either file.
+- [X] T027 [P] [US3] Create `tests/acceptance/test_us3_edit.py` and add the `update` case to `tests/performance/test_performance.py`. No other US3 test task touches either file.
   - **`test_us3_edit.py`** runs spec User Story 3 scenarios 1–5 through `run_cli` and checks:
     - each `Updated task <id> (<title>): <changes>` message from contracts/cli.md, including `title changed and description cleared`;
     - `--description ""` clears the description;
@@ -264,8 +264,8 @@ Single project with the `src/` layout from plan.md: application code in `src/tas
 
 ### Implementation for User Story 3
 
-- [ ] T028 [US3] In `src/taskflow/service.py`, implement `update_task(task_id, *, title=UNSET, description=UNSET) -> tuple[Task, Task]`. It rejects a call where both fields are `UNSET`, validates the fields it is given (data-model.md `Task.title`, `Task.description`), updates them with `dataclasses.replace` along with `updated_at` (data-model.md `Task.updated_at`), saves, and returns `(before, after)`. Makes T026 pass.
-- [ ] T029 [US3] In `src/taskflow/cli.py`, add the `update ID [--title TITLE] [--description TEXT | --clear-description]` subcommand, run through `run_command`, with the two description options in a mutually exclusive group. It parses the ID with `parse_task_id` (data-model.md `Task.id`) before anything else. If none of `--title`, `--description` or `--clear-description` is given, the CLI prints the option-naming message from contracts/cli.md and returns 1 without calling the service; that message is defined only in `cli.py`. Otherwise map the options to `UNSET` or `None`, and build the change summary from `(before, after)` as in contracts/cli.md. Makes T027 pass, including its performance case.
+- [X] T028 [US3] In `src/taskflow/service.py`, implement `update_task(task_id, *, title=UNSET, description=UNSET) -> tuple[Task, Task]`. It rejects a call where both fields are `UNSET`, validates the fields it is given (data-model.md `Task.title`, `Task.description`), updates them with `dataclasses.replace` along with `updated_at` (data-model.md `Task.updated_at`), saves, and returns `(before, after)`. Makes T026 pass.
+- [X] T029 [US3] In `src/taskflow/cli.py`, add the `update ID [--title TITLE] [--description TEXT | --clear-description]` subcommand, run through `run_command`, with the two description options in a mutually exclusive group. It parses the ID with `parse_task_id` (data-model.md `Task.id`) before anything else. If none of `--title`, `--description` or `--clear-description` is given, the CLI prints the option-naming message from contracts/cli.md and returns 1 without calling the service; that message is defined only in `cli.py`. Otherwise map the options to `UNSET` or `None`, and build the change summary from `(before, after)` as in contracts/cli.md. Makes T027 pass, including its performance case.
 
 **Checkpoint**: User Stories 1–3 all work, and each can be tested on its own.
 
